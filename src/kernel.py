@@ -3,7 +3,7 @@ from scipy.spatial.distance import pdist, squareform
 import networkx as nx
 
 
-def calc_kernel_neigh_fast(X, k = 100, bandwidth = 10):
+def calc_kernel_neigh_fast(X, k=100, bandwidth=10):
     """\
     Description:
     -------------
@@ -21,13 +21,13 @@ def calc_kernel_neigh_fast(X, k = 100, bandwidth = 10):
     D = squareform(pdist(X))
     for k in range(k, D.shape[0]):
         # calculate the knn graph from pairwise distance
-        knn_index = np.argpartition(D, kth = k - 1, axis=1)[:, (k-1)]
+        knn_index = np.argpartition(D, kth=k - 1, axis=1)[:, (k - 1)]
         # find the value of the k-th distance
-        kth_dist = np.take_along_axis(D, knn_index[:,None], axis = 1)
+        kth_dist = np.take_along_axis(D, knn_index[:, None], axis=1)
         # construct KNN graph
-        knn = (D <= kth_dist)
+        knn = D <= kth_dist
         # make the graph symmetric
-        knn = ((knn + knn.T) > 0).astype(np.int)
+        knn = ((knn + knn.T) > 0).astype(int)
         # knn = knn * knn.T
         # construct nextworkx graph from weighted knn graph, should make sure the G is connected
         G = nx.from_numpy_array(D * knn)
@@ -42,16 +42,17 @@ def calc_kernel_neigh_fast(X, k = 100, bandwidth = 10):
     D = D * (knn > 0)
     assert np.max(D) < np.inf
     # scale the distance to between 0 and 1, similar to time-series kernel, values are still too large
-    D = D/np.max(D)
+    D = D / np.max(D)
     # calculate the bandwidth used in Gaussian kernel function
     mdis = 0.5 * bandwidth * np.median(D[D > 0])
-    print(mdis)    
+    print(mdis)
     # transform the distances into similarity kernel value, better remove the identity, which is too large
-    K = np.exp(-(D ** 2)/mdis) # + np.identity(D.shape[0])
+    K = np.exp(-(D**2) / mdis)  # + np.identity(D.shape[0])
     K_trun = K * ((D > 0) + np.identity(D.shape[0]))
     return K_trun
 
-def calc_kernel_neigh(X, k = 5, bandwidth = 1, truncate = False, truncate_param = 30):
+
+def calc_kernel_neigh(X, k=5, bandwidth=1, truncate=False, truncate_param=30):
     """\
     Description:
     ------------
@@ -71,13 +72,13 @@ def calc_kernel_neigh(X, k = 5, bandwidth = 1, truncate = False, truncate_param 
     D = squareform(pdist(X))
     for k in range(k, D.shape[0]):
         # calculate the knn graph from pairwise distance
-        knn_index = np.argpartition(D, kth = k - 1, axis=1)[:, (k-1)]
+        knn_index = np.argpartition(D, kth=k - 1, axis=1)[:, (k - 1)]
         # find the value of the k-th distance
-        kth_dist = np.take_along_axis(D, knn_index[:,None], axis = 1)
+        kth_dist = np.take_along_axis(D, knn_index[:, None], axis=1)
         # construct KNN graph
-        knn = (D <= kth_dist)
+        knn = D <= kth_dist
         # make the graph symmetric
-        knn = ((knn + knn.T) > 0).astype(np.int)
+        knn = ((knn + knn.T) > 0).astype(int)
         # knn = knn * knn.T
         # construct nextworkx graph from weighted knn graph, should make sure the G is connected
         G = nx.from_numpy_array(D * knn)
@@ -95,25 +96,30 @@ def calc_kernel_neigh(X, k = 5, bandwidth = 1, truncate = False, truncate_param 
     D = np.array(nx.floyd_warshall_numpy(G))
     assert np.max(D) < np.inf
     # scale the distance to between 0 and 1, similar to time-series kernel, values are still too large
-    D = D/np.max(D)
+    D = D / np.max(D)
     # calculate the bandwidth used in Gaussian kernel function
-    mdis = 0.5 * bandwidth * np.median(D)    
+    mdis = 0.5 * bandwidth * np.median(D)
     # transform the distances into similarity kernel value, better remove the identity, which is too large
-    K = np.exp(-(D ** 2)/mdis) # + np.identity(D.shape[0])
+    K = np.exp(-(D**2) / mdis)  # + np.identity(D.shape[0])
     # if truncate the function
     if truncate == True:
         # trancate with the number of neighbors
-        knn_index = np.argpartition(- K, kth = truncate_param - 1, axis=1)[:, (truncate_param-1)]
-        kth_dist = np.take_along_axis(K, knn_index[:,None], axis = 1)
-        mask = (K >= kth_dist).astype(np.int)
+        knn_index = np.argpartition(-K, kth=truncate_param - 1, axis=1)[
+            :, (truncate_param - 1)
+        ]
+        kth_dist = np.take_along_axis(K, knn_index[:, None], axis=1)
+        mask = (K >= kth_dist).astype(int)
         K_trun = K * mask
     else:
         K_trun = None
-        
-    # make the weight on each row sum up to 1
-    return K/np.sum(K, axis = 1, keepdims = True), K_trun/np.sum(K_trun, axis = 1, keepdims = True)
 
-def calc_kernel(X, k = 5, bandwidth = 1, truncate = False, truncate_param = 1):
+    # make the weight on each row sum up to 1
+    return K / np.sum(K, axis=1, keepdims=True), K_trun / np.sum(
+        K_trun, axis=1, keepdims=True
+    )
+
+
+def calc_kernel(X, k=5, bandwidth=1, truncate=False, truncate_param=1):
     """\
     Description:
     ------------
@@ -133,13 +139,13 @@ def calc_kernel(X, k = 5, bandwidth = 1, truncate = False, truncate_param = 1):
     D = squareform(pdist(X))
     for k in range(k, D.shape[0]):
         # calculate the knn graph from pairwise distance
-        knn_index = np.argpartition(D, kth = k - 1, axis=1)[:, (k-1)]
+        knn_index = np.argpartition(D, kth=k - 1, axis=1)[:, (k - 1)]
         # find the value of the k-th distance
-        kth_dist = np.take_along_axis(D, knn_index[:,None], axis = 1)
+        kth_dist = np.take_along_axis(D, knn_index[:, None], axis=1)
         # construct KNN graph
-        knn = (D <= kth_dist)
+        knn = D <= kth_dist
         # make the graph symmetric
-        knn = ((knn + knn.T) > 0).astype(np.int)
+        knn = ((knn + knn.T) > 0).astype(int)
         # knn = knn * knn.T
         # construct nextworkx graph from weighted knn graph, should make sure the G is connected
         G = nx.from_numpy_array(D * knn)
@@ -157,25 +163,26 @@ def calc_kernel(X, k = 5, bandwidth = 1, truncate = False, truncate_param = 1):
     D = np.array(nx.floyd_warshall_numpy(G))
     assert np.max(D) < np.inf
     # scale the distance to between 0 and 1, similar to time-series kernel, values are still too large
-    D = D/np.max(D)
+    D = D / np.max(D)
     # calculate the bandwidth used in Gaussian kernel function, 2sigma^2
-    mdis = 0.5 * bandwidth * np.median(D)    
+    mdis = 0.5 * bandwidth * np.median(D)
     # transform the distances into similarity kernel value, better remove the identity, which is too large
-    K = np.exp(-(D ** 2)/mdis) # + np.identity(D.shape[0])
+    K = np.exp(-(D**2) / mdis)  # + np.identity(D.shape[0])
     # if truncate the function
     if truncate == True:
         print(mdis)
         print(np.sqrt(mdis))
         # cutoff depend on the sigma
         cutoff = np.sqrt(mdis) * truncate_param
-        mask = (D < cutoff).astype(np.int)
+        mask = (D < cutoff).astype(int)
         K_trun = K * mask
     else:
         K_trun = None
-        
-    # make the weight on each row sum up to 1
-    return K/np.sum(K, axis = 1, keepdims = True), K_trun/np.sum(K_trun, axis = 1, keepdims = True)
 
+    # make the weight on each row sum up to 1
+    return K / np.sum(K, axis=1, keepdims=True), K_trun / np.sum(
+        K_trun, axis=1, keepdims=True
+    )
 
 
 def kernel_band(bandwidth, ntimes, truncate=False):
@@ -193,20 +200,21 @@ def kernel_band(bandwidth, ntimes, truncate=False):
         the weighted kernel function, the sum of each row is normalized to 1
     """
     # scale the t to be between 0 and 1
-    t = (np.arange(ntimes)/ntimes).reshape(ntimes, 1)
+    t = (np.arange(ntimes) / ntimes).reshape(ntimes, 1)
     # calculate the pairwise-distance between time pointes
     D = np.square(pdist(t))
     # calculate the bandwidth used in Gaussian kernel function
     mdis = 0.5 * bandwidth * np.median(D)
     # calculate the gaussian kernel function
-    K = squareform(np.exp(-D/mdis))+np.identity(ntimes)
+    K = squareform(np.exp(-D / mdis)) + np.identity(ntimes)
 
     # if truncate the function
     if truncate == True:
         cutoff = mdis * 1.5
-        mask = (squareform(D) < cutoff).astype(np.int)
+        mask = (squareform(D) < cutoff).astype(int)
         K_trun = K * mask
-    return K/np.sum(K, axis=1)[:, None], K_trun/np.sum(K_trun, axis = 1)[:, None]
+    return K / np.sum(K, axis=1)[:, None], K_trun / np.sum(K_trun, axis=1)[:, None]
+
 
 '''
 def calc_diffu_kernel(X, t = 10, k = 10, n_eign = None, bandwidth = 1, truncate = False):
@@ -269,7 +277,7 @@ def calc_diffu_kernel(X, t = 10, k = 10, n_eign = None, bandwidth = 1, truncate 
     # if truncate the function
     if truncate == True:
         cutoff = mdis * 1.5
-        mask = (M < cutoff).astype(np.int)
+        mask = (M < cutoff).astype(int)
         K_trun = K * mask
     else:
         K_trun = None
@@ -318,7 +326,7 @@ def calc_diffu_kernel2(X, k = 10, bandwidth = 1, truncate = False):
     # if truncate the function
     if truncate == True:
         cutoff = mdis * 1.5
-        mask = (M < cutoff).astype(np.int)
+        mask = (M < cutoff).astype(int)
         K_trun = K * mask
     else:
         K_trun = None
@@ -326,4 +334,3 @@ def calc_diffu_kernel2(X, k = 10, bandwidth = 1, truncate = False):
     # make the weight on each row sum up to 1
     return K/np.sum(K, axis = 1, keepdims = True), K_trun/np.sum(K_trun, axis = 1, keepdims = True)
 '''
-
